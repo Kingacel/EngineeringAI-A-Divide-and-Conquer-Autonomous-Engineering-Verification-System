@@ -1,0 +1,38 @@
+{
+ "small": {
+  "objects": 44,
+  "sections": 168,
+  "candidate_pairs": 110,
+  "full_s": 0.012,
+  "unchanged_reanalysis_s": 0.0005,
+  "one_change_incremental_s": 0.008,
+  "one_change_full_s": 0.015,
+  "digest_full": "8030d4bf04d62101",
+  "digest_incremental": "2604949a26cbfdce",
+  "digest_fresh_after_change": "2604949a26cbfdce"
+ },
+ "medium": {
+  "objects": 1149,
+  "sections": 4571,
+  "candidate_pairs": 4301,
+  "full_s": 0.521,
+  "unchanged_reanalysis_s": 0.0062,
+  "one_change_incremental_s": 0.378,
+  "one_change_full_s": 0.562,
+  "digest_full": "57cf3205791f6fa9",
+  "digest_incremental": "cf9234a2f153ac50",
+  "digest_fresh_after_change": "cf9234a2f153ac50"
+ },
+ "large": {
+  "objects": 7013,
+  "sections": 7943,
+  "candidate_pairs": 63926,
+  "full_s": 5.22,
+  "unchanged_reanalysis_s": 0.0372,
+  "one_change_incremental_s": 3.687,
+  "one_change_full_s": 6.424,
+  "digest_full": "9c185cf639b72caa",
+  "digest_incremental": "7301874be97a53f4",
+  "digest_fresh_after_change": "7301874be97a53f4"
+ }
+}

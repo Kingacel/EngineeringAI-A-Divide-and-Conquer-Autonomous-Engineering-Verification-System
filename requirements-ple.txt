@@ -1,0 +1,7 @@
+# Runtime dependencies of the PLE harness (serve.py -> taskbridge.py -> ple_adapter/ -> engineering_agent/).
+# Installed by submission.yaml `install` into /opt/harness/venv (Python 3.12). Everything else is the standard library.
+# Pins: websockets matches the official sample; the others are the versions the adapter tests ran with.
+websockets==15.0.1
+pypdf==6.17.0
+openpyxl==3.1.5
+python-docx==1.2.0
