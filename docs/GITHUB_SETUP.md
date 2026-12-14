@@ -30,3 +30,12 @@ Never put keys in any file in the repository.
 
 ## 4. Not covered by CI
 The 29-task dev-set run (`eval/run.py`, needs Harbor, Docker and a judge) and the generation of `artifacts/`. Do that locally as described in the kit, then `git add -A && git commit` and push again - artifacts must be created by the kit, never by hand.
+
+## 5. Run EVERYTHING in GitHub Actions (`.github/workflows/ple-full.yml`)
+Add secrets `GCP_SA_KEY` (service-account JSON, role Vertex AI User), `VERTEXAI_PROJECT`, `HF_TOKEN`
+(optional `PLE_KIT_TOKEN`; variables `PLE_KIT_REPO`, `PLE_RUNNER`). Then Actions -> ple-full -> Run workflow.
+It runs tests -> `kit check --cancel-test` -> the 29 dev tasks one job each (artifacts committed to the branch after each)
+-> `kit artifacts` + `eval/run.py --artifacts`. Each dev task job has a 6 h GitHub limit; use a larger or self-hosted
+runner (`PLE_RUNNER`) because the kit sizes a slot at 6 CPUs / 16.25 GB. Do not edit harness files between the runs
+(it invalidates `manifest.json`; rerun then). Enable "Allow GitHub Actions to create and approve pull requests / write"
+under Settings -> Actions -> General -> Workflow permissions = Read and write.
