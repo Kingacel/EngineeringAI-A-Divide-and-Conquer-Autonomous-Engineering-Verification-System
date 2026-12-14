@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Open-source experiments in visual engineering to editable CAD, with deterministic execution and explicit review gates.">
+<title>Architecture | Visual Engineering CAD Agent</title>
+<script>(()=>{const param=new URLSearchParams(window.location.search).get("scoutTheme");const theme=param||(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",theme);})();</script>
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+*{box-sizing:border-box}body{margin:0;background:var(--cp-surface);color:var(--cp-text);font-family:"Segoe UI",Aptos,Calibri,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.65;letter-spacing:0}
+a{color:var(--cp-link);text-underline-offset:4px}a:hover{color:var(--cp-accent)}a:focus-visible,select:focus-visible{outline:3px solid var(--cp-accent);outline-offset:4px}
+.skip{position:absolute;left:12px;top:-80px;background:var(--cp-surface);padding:12px;z-index:2}.skip:focus{top:12px}
+header{border-bottom:1px solid var(--cp-border);background:var(--cp-bg-elevated)}.top{max-width:1180px;margin:auto;padding:20px 28px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}.brand{font-weight:700;color:var(--cp-text);text-decoration:none;font-size:18px}nav{display:flex;flex-wrap:wrap;gap:20px;align-items:center}nav a{text-decoration:none;color:var(--cp-text-muted);font-size:14px}nav a[aria-current]{color:var(--cp-accent);border-bottom:2px solid var(--cp-accent)}select{font:inherit;font-size:13px;padding:6px;background:var(--cp-surface);color:var(--cp-text);border:1px solid var(--cp-border)}
+main{max-width:1180px;margin:auto;padding:42px 28px 70px}.eyebrow{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--cp-accent)}h1{font-size:40px;line-height:1.15;margin:12px 0 18px;max-width:950px;overflow-wrap:anywhere}h2{font-size:25px;line-height:1.25;margin:0 0 16px}h3{font-size:18px;margin:0 0 8px}p{margin:0 0 16px;max-width:78ch}.lead{font-size:19px;color:var(--cp-text-muted);max-width:75ch}.intro{padding-bottom:28px}.band{padding:36px 0;border-top:1px solid var(--cp-border)}.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}.notice{padding:16px 20px;border-left:4px solid var(--cp-accent);background:var(--cp-accent-soft);margin:24px 0;font-size:15px}
+figure{margin:0}figure img{display:block;width:100%;height:300px;object-fit:contain;background:var(--cp-surface-soft);border:1px solid var(--cp-border)}figcaption{color:var(--cp-text-muted);font-size:14px;margin-top:12px}.figure-title{display:block;font-size:16px;font-weight:600;color:var(--cp-text)}.table-scroll{overflow-x:auto;margin:20px 0;border-top:2px solid var(--cp-accent)}table{border-collapse:collapse;width:100%;font-size:14px;min-width:620px}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--cp-border);vertical-align:top}th{background:var(--cp-surface-soft);font-weight:600}td.num{font-variant-numeric:tabular-nums;text-align:right}.muted{color:var(--cp-text-muted);font-size:14px}code,pre{font-family:Consolas,"Courier New",Courier,monospace}pre{background:var(--cp-surface-soft);padding:20px;overflow:auto;border:1px solid var(--cp-border);font-size:13px}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:24px 0}.step{padding:18px;border:1px solid var(--cp-border);background:var(--cp-bg-elevated);min-height:145px}.step span{display:block;font-size:12px;color:var(--cp-accent);font-weight:700}.step p{font-size:14px;color:var(--cp-text-muted);margin:6px 0 0}.bars{max-width:800px}.bar-row{display:grid;grid-template-columns:180px 1fr 65px;gap:16px;align-items:center;margin:16px 0;font-size:14px}.track{height:16px;background:var(--cp-surface-soft)}.fill{height:16px;background:var(--cp-accent)}ul{padding-left:22px;max-width:78ch}li{margin:8px 0}footer{border-top:1px solid var(--cp-border);background:var(--cp-bg-elevated);padding:24px 28px;font-size:13px;color:var(--cp-text-muted)}footer div{max-width:1124px;margin:auto;display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.two>*{min-width:0}.table-scroll{max-width:100%;min-width:0}.comparison img{height:400px}.intro.home{padding-bottom:12px}.home+.band{padding-top:24px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.three>*{min-width:0}
+@media(max-width:700px){.three{grid-template-columns:1fr;gap:28px}}
+@media(max-width:700px){.top{padding:18px}.brand{font-size:16px}nav{gap:14px}main{padding:30px 18px 50px}h1{font-size:30px}.lead{font-size:17px}.two{grid-template-columns:1fr;gap:28px}.flow{grid-template-columns:1fr 1fr}figure img{height:240px}.bar-row{grid-template-columns:110px 1fr 48px;gap:8px}.band{padding:28px 0}}
+@media(prefers-reduced-motion:no-preference){main{animation:appear .3s ease-out}@keyframes appear{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}}
+@media(max-width:700px){.comparison img{height:280px}}
+.architecture-map{margin:24px 0}.architecture-route{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr) 30px minmax(0,1fr);align-items:stretch;gap:8px}.architecture-node{border:1px solid var(--cp-border-strong);border-radius:4px;padding:18px;background:var(--cp-bg-elevated);min-width:0}.architecture-node h3{font-size:18px}.architecture-node p{font-size:14px;margin:8px 0 0}.architecture-node .place{display:block;font-size:12px;font-weight:700;color:var(--cp-accent);margin-bottom:8px}.route-arrow{display:flex;align-items:center;justify-content:center;color:var(--cp-text-muted)}.route-arrow svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}.route-down{height:44px;width:100%;display:flex;align-items:center;justify-content:center}.route-down svg{fill:none;stroke:var(--cp-text-muted);stroke-width:2}.route-down .desktop-return{width:100%;height:44px}.route-down .mobile-return{display:none;width:24px;height:24px}.feedback-route{border-left:3px solid var(--cp-accent);background:var(--cp-accent-soft);padding:14px 18px;margin:16px 0}.feedback-route p{margin:0;font-size:14px}.outputs-route{border-top:2px solid var(--cp-success);padding-top:18px;margin-top:24px}.architecture-roles{display:grid;grid-template-columns:180px minmax(0,1fr);gap:0 24px;margin:0}.architecture-roles dt,.architecture-roles dd{border-top:1px solid var(--cp-border);padding:16px 0;margin:0}.architecture-roles dt{font-weight:600}.architecture-roles dd p{margin:0}.code-link{font-size:13px;display:block;margin-top:8px}
+@media(max-width:700px){.architecture-route{grid-template-columns:1fr;gap:0}.route-arrow{height:36px}.route-arrow svg{transform:rotate(90deg)}.route-down{height:36px}.route-down .desktop-return{display:none}.route-down .mobile-return{display:block}.architecture-roles{grid-template-columns:1fr}.architecture-roles dd{border:0;padding-top:0}.architecture-node{padding:16px}}
+.architecture-map{position:relative;padding-right:44px}.feedback-arrows{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;overflow:visible}.feedback-arrows path{fill:none;stroke:var(--cp-accent);stroke-width:1.5;vector-effect:non-scaling-stroke}.feedback-arrows .execution-return{stroke-dasharray:5 4}
+@media(max-width:700px){.architecture-map{padding-right:32px}}
+</style></head><body><a class="skip" href="#main">Skip to content</a><header><div class="top"><a class="brand" href="index.html">Visual Engineering CAD Agent</a><nav aria-label="Main navigation"><a href="index.html">Overview</a><a href="examples.html">Examples</a><a href="architecture.html" aria-current="page">Architecture</a><a href="experiments.html">Experiments</a><a href="https://github.com/faustinopalma/visual-engineering-cad-agent">GitHub</a><select id="theme" aria-label="Color theme"><option value="light">Light</option><option value="dark">Dark</option></select></nav></div></header><main id="main"><section class="intro"><div class="eyebrow">From scan to editable objects</div><h1>Architecture</h1><p class="lead">A Python runner rebuilds scanned drawings as editable 2D CAD, connecting visual interpretation, native construction and comparison with the source.</p><p>The model decides what the drawing means. FreeCAD or QCAD creates the objects. The runner decides whether to request another candidate or finish the job. This separation makes an interpretation error correctable without allowing the model to execute arbitrary code.</p></section>
+<section class="band"><h2>The reconstruction loop</h2><p>The diagram shows one drawing job in the full-sheet campaigns. Reading the source and planning happen once. Generation, construction and evaluation can repeat up to four times.</p>
+<div class="architecture-map" aria-label="Reconstruction flow with feedback and terminal outcomes"><p><strong>Python runner / local job control.</strong> The runner dispatches the steps below, records each attempt and enforces the stop conditions. Model requests send the relevant images and JSON to the configured inference endpoint; CAD processes and native files remain on the workstation.</p><div class="architecture-route">
+<div class="architecture-node"><span class="place">1 / LOCAL PREPARATION</span><h3>PDF or image</h3><p>Render the pages and select the drawing area. Keep the source hash, pixel size and transform so every candidate uses the same reference.</p></div><span class="route-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></span>
+<div class="architecture-node"><span class="place">2 / REMOTE MODEL</span><h3>Interpret and plan</h3><p>Identify views, bodies, fittings, axes and sections. Return a component plan and uncertain readings, not drawing commands.</p></div><span class="route-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></span>
+<div class="architecture-node"><span class="place">3 / REMOTE MODEL</span><h3>Generate candidate</h3><p>Use the scan and plan to describe components, curves and hatch regions as structured JSON. After an evaluation, the drafter either edits a saved candidate with component operations or regenerates the full model.</p></div></div>
+<div class="route-down" aria-hidden="true"><svg class="desktop-return" viewBox="0 0 1000 44" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M850 0v20H150v22m-7-7 7 7 7-7"/></svg><svg class="mobile-return" viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>
+<div class="architecture-route">
+<div class="architecture-node"><span class="place">4 / LOCAL VALIDATION</span><h3>Validate and compile</h3><p>Check IDs, coordinate limits, shape counts and hatch boundaries. Convert valid component data into the selected backend's native entity description.</p></div><span class="route-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></span>
+<div class="architecture-node"><span class="place">5 / LOCAL CAD PROCESS</span><h3>Build, reopen, render</h3><p>Create native objects in FreeCAD or QCAD, or apply component edits to a copy of the chosen candidate's native file. Save and reopen the document, check the stored geometry, then render it as the evaluator's input.</p></div><span class="route-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></span>
+<div class="architecture-node"><span class="place">6 / REMOTE EVALUATOR</span><h3>Compare with source</h3><p>The evaluator receives the scan and CAD rendering, not the generator's reasoning. It returns an acceptance decision, score and defects located by view or component.</p></div></div>
+<div class="feedback-route"><p><strong>Build or validation error: 4 or 5 returns to 3.</strong> Send the actual error to the generator. Skip visual evaluation because no valid new CAD candidate exists.</p></div>
+<div class="feedback-route"><p><strong>Visual rejection: 6 returns to 3.</strong> The drafter receives the candidate history and defect reports, then edits a saved candidate, keeping untouched components, or regenerates. Build or edit, then evaluate again; changing JSON alone does not complete a correction.</p></div>
+<div class="outputs-route"><h3>Finish the job</h3><p><strong>Accepted:</strong> stop the loop and retain the CAD, rendering, native checks and evaluation. <strong>Four candidates exhausted:</strong> stop with a not-accepted result and retain the last valid CAD for review. <strong>Request error or deadline:</strong> record the failure and preserve completed artifacts; if no build succeeded, there is no CAD output.</p></div><svg class="feedback-arrows" aria-hidden="true"><path class="execution-return"/><path class="execution-return"/><path/></svg></div>
+<script>(()=>{
+    const map=document.querySelector('.architecture-map');
+    const nodes=[...map.querySelectorAll('.architecture-node')];
+    const paths=[...map.querySelectorAll('.feedback-arrows path')];
+    const draw=()=>{
+        const bounds=map.getBoundingClientRect();
+        const target=nodes[2].getBoundingClientRect();
+        const edge=target.right-bounds.left;
+        [3,4,5].forEach((sourceIndex,index)=>{
+            const source=nodes[sourceIndex].getBoundingClientRect();
+            const startX=source.right-bounds.left;
+            const startY=source.top-bounds.top+source.height*(index===0?.72:.5);
+            const endY=target.top-bounds.top+target.height*(.35+index*.18);
+            const rail=bounds.width-8-index*8;
+            const mobile=innerWidth<=700;
+            const route=index<2&&!mobile
+                ?'M '+(source.left-bounds.left+source.width/2)+' '+(source.bottom-bounds.top)+' v 9 H '+rail+' V '+endY+' H '+edge
+                :'M '+startX+' '+startY+' H '+rail+' V '+endY+' H '+edge;
+            paths[index].setAttribute('d',route+' m 6 -5 -6 5 6 5');
+        });
+    };
+    new ResizeObserver(draw).observe(map);
+    requestAnimationFrame(draw);
+})();</script></section>
+<section class="band"><h2>Why each component exists</h2><dl class="architecture-roles">
+<dt>Python runner</dt><dd><p>Owns job state, request order, attempt limits and process timeouts. It supplies the next request with the plan, previous model and feedback rather than relying on a persistent chat. It records checkpoints after analysis, model generation, native construction and evaluation.</p><a class="code-link" href="https://github.com/faustinopalma/visual-engineering-cad-agent/blob/main/scripts/quality_campaign.py">Runner: quality_campaign.py</a></dd>
+<dt>Generator</dt><dd><p>Interprets damaged drawing conventions that a geometric tracer would miss: a chamfer is not a separate lobe, and a section hatch describes material rather than a set of diagonal edges. It proposes the geometric data; it does not operate the CAD application.</p></dd>
+<dt>Validator and compiler</dt><dd><p>Turn a flexible model proposal into a restricted CAD input. Invalid points or open/self-intersecting hatch regions are rejected before they reach QCAD. The compiler maps raster coordinates into provisional drawing coordinates; readable dimensions still need a separate confirmation step.</p><a class="code-link" href="https://github.com/faustinopalma/visual-engineering-cad-agent/blob/main/scripts/qcad_model.py">QCAD schema, geometry validation and compilation</a></dd>
+<dt>CAD executor</dt><dd><p>Creates editable geometry and checks what was actually stored. QCAD uses component blocks, layers, polylines and native hatches. FreeCAD uses component sketches, selected constraints and splines, directly or through MCP. MCP changes the execution connection, not the interpretation loop.</p><a class="code-link" href="https://github.com/faustinopalma/visual-engineering-cad-agent/blob/main/scripts/astra_cad_agent.py">Native build and saved-document checks</a></dd>
+<dt>Evaluator</dt><dd><p>Checks a different question from the validator: does the result depict the same mechanical features? Valid CAD can still omit a view, invert material and voids, or give a union nut the wrong contour. A separate request reduces dependence on the generator's explanation, but using the same model family can still produce shared judgment errors.</p></dd>
+<dt>Artifact directory</dt><dd><p>Retains each candidate's JSON, compiled entities, native document, image, geometry report and evaluation. A final result points to the last valid CAD. This lets an operator compare revisions and investigate a rejected or interrupted job without overwriting earlier evidence.</p></dd></dl></section>
+<section class="band"><h2>A correction in drawing 05</h2><p>The assembly example took four candidates in the QCAD/Astra campaign. The first evaluation found that adjacent components used the same hatch direction and that the spacing was too coarse. Those defects were fed back with the previous model. Later checks identified missing interface details and a wrongly opened passage in the upper boss. Candidate four restored the terminating boundary and passed the internal evaluation.</p><p>This is why both kinds of checks are needed: the earlier DXFs already contained valid native hatches, but their material interpretation and mechanical details still needed correction.</p><p><a href="examples.html">View the final drawing and download its DXF</a></p></section>
+<section class="band"><h2>When does the loop stop?</h2><p>The automatic evaluator must return acceptance and a score of at least 85/100. Otherwise the runner uses another candidate, up to four total, including the first. A deadline or unrecoverable request error can end the route earlier. Limits are enforced by the runner, not left to the model.</p><p>An accepted result is ready for technical review, not for manufacture. The operator checks ambiguous features and confirms physical dimensions. The site can show a visually selected draft even when the automatic evaluator rejected it; the recorded result remains unchanged.</p></section>
+<section class="band"><h2>What is complete today?</h2><div class="table-scroll"><table><thead><tr><th>Part</th><th>Current implementation</th><th>Still needed</th></tr></thead><tbody>
+<tr><td>Local reconstruction loop</td><td>Source preparation, analysis, JSON generation, native construction, rendering, evaluation and bounded retries have run end to end.</td><td>Better evaluation calibration. Retries can edit individual components of a saved candidate or regenerate. Matched tests on three drawings, two backends and two drafters found only small differences; editing remains the default because it preserved verified components and used fewer output tokens.</td></tr>
+<tr><td>Failure handling</td><td>Separate run directories, progressive checkpoints, 120-second progress reports, deadlines and cleanup of owned processes.</td><td>Automatic continuation from an interrupted mid-route checkpoint. Saving a checkpoint is not the same as being able to resume it.</td></tr>
+<tr><td>Engineering handoff</td><td>Native 2D geometry, preview and reports are retained for manual inspection. Dimension text, labels and title blocks are not reconstructed.</td><td>Confirmed physical dimensions, drawing annotations and a formal approval workflow. Current coordinates describe the scan, not certified part measurements.</td></tr>
+<tr><td>Remote service</td><td>No hosted CAD worker or public upload/conversion application. The website documents local experiments.</td><td>Job submission, storage, queue, worker ownership, durable recovery and delivery controls before unattended hosting.</td></tr></tbody></table></div><p>The local loop is implemented; a production conversion service is not. FreeCAD and QCAD remain experimental alternatives, and neither has been selected as the final backend.</p></section></main><footer><div><span>MIT project code and documentation. Third-party software retains its own licenses.</span><a href="https://github.com/faustinopalma/visual-engineering-cad-agent/blob/main/EVOLVING_CAD_AGENT_PLAN.md">Evolving project plan</a><span>Experiment snapshot: October 2026</span></div></footer>
+<script>const theme=document.getElementById("theme");theme.value=document.documentElement.getAttribute("data-theme");theme.addEventListener("change",()=>{document.documentElement.setAttribute("data-theme",theme.value);const url=new URL(location.href);url.searchParams.set("scoutTheme",theme.value);history.replaceState(null,"",url);});</script></body></html>

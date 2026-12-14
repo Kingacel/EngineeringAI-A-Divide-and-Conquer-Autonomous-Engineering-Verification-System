@@ -1,0 +1,8 @@
+# PLE submission descriptor - ONLY the keys the official validator allows (kit/spec.py: name, model_api, model_base_url, install, serve, env).
+# No keys or secrets belong here: the evaluator injects MODEL_NAME / MODEL_BASE_URL / MODEL_API_KEY at run time.
+name: visual-engineering-cad-agent
+model_api: google-cloud/gemini-3.1-pro-preview
+install: >-
+  uv venv --python 3.12 /opt/harness/venv
+  && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements-ple.txt
+serve: /opt/harness/venv/bin/python {src}/serve.py

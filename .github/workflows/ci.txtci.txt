@@ -1,0 +1,88 @@
+# CI for the PLE harness. Two always-on jobs and one manual job.
+#   tests            - the project's 140 tests with the REAL `websockets` package (the offline sandbox could only use a stand-in).
+#   original-core    - the four original CAD-core test modules; informational (continue-on-error) because they need PyMuPDF/shapely.
+#   official-kit     - MANUAL (workflow_dispatch): runs the competition's `kit check`. The kit's model/smoke/cancel stages need a model, so this job
+#                      needs YOUR secrets (see the README of the kit). No key is ever written in this file.
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_kit_check:
+        description: "Also run the official kit check (needs the secrets described in the comment at the top)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (same pins as the competition install + test-only extras)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ple.txt -r requirements-dev.txt
+      - name: Confirm the real websockets package is in use (not the test stand-in)
+        run: python -c "import websockets, sys; assert not getattr(websockets, 'IS_SHIM', False); print('websockets', websockets.__version__)"
+      - name: Descriptor and file checks (no model, no Docker needed)
+        run: python check_requirements.py || true   # prints which official checks still need Docker + a model; informational
+      - name: Test suite
+        env:
+          PYTHONWARNINGS: ignore
+        run: >
+          python -m unittest
+          tests.test_aec_plan tests.test_agents_md_rules tests.test_deadline_budget tests.test_engineering_agent
+          tests.test_incremental_equivalence tests.test_no_secrets tests.test_ple_adapter tests.test_ple_official
+          tests.test_zz_isolation
+
+  original-core:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Original CAD-core tests (need PyMuPDF and shapely)
+        run: python -m unittest tests.test_incremental_edit tests.test_matrix_comparison tests.test_mode_comparison tests.test_public_contract
+
+  official-kit:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_kit_check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Set these as repository SECRETS (Settings -> Secrets and variables -> Actions). Names follow the kit documentation (AGENTS.md section 7).
+      VERTEXAI_PROJECT: ${{ secrets.VERTEXAI_PROJECT }}
+      MODEL_PROXY_URL: ${{ secrets.MODEL_PROXY_URL }}
+      MODEL_PROXY_KEY: ${{ secrets.MODEL_PROXY_KEY }}
+    steps:
+      - name: Entry repository (this repo) next to the kit, as the kit expects
+        uses: actions/checkout@v4
+        with:
+          path: my-harness
+      - name: Official competition kit
+        uses: actions/checkout@v4
+        with:
+          repository: google-research/ple
+          path: ple
+      - uses: astral-sh/setup-uv@v5
+      - name: "kit check - stages submission.yaml, files, build, model, listen, smoke, cancel"
+        working-directory: ple
+        run: uv run python -m kit check ../my-harness --cancel-test
+      - name: Keep the kit's logs (build.log, serve.log, egress.log, relay.log, check.json)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plebench-logs
+          path: ~/.cache/plebench/
+          if-no-files-found: warn

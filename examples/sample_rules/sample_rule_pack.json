@@ -1,0 +1,14 @@
+{"rules": [
+  {"rule_id": "PRJ-STR-001", "rule_name": "Roof deck span limit", "discipline": "STRUCTURAL", "check_type": "property_threshold",
+   "jurisdiction": "project", "standard_name": "Project structural criteria", "edition": "Rev A", "clause_reference": "3.2",
+   "applicability": {"object_types": ["beam", "joist"]}, "required_inputs": ["span_mm"],
+   "thresholds": {"property": "span_mm", "op": "le", "value": 12000, "unit": "mm"}, "severity": "High",
+   "version": "1", "validation_status": "approved", "source_reference": "example only - replace with real project criteria"},
+  {"rule_id": "PRJ-MEC-001", "rule_name": "Chilled water velocity", "discipline": "MECHANICAL", "check_type": "property_threshold",
+   "applicability": {"object_types": ["pipe"]}, "required_inputs": ["velocity_m_s"],
+   "thresholds": {"property": "velocity_m_s", "op": "le", "value": 2.5, "unit": "m/s"}, "severity": "Medium",
+   "validation_status": "draft", "source_reference": "example only"},
+  {"rule_id": "PRJ-CLR-001", "rule_name": "Duct to cable tray separation", "discipline": "ALL", "check_type": "clearance",
+   "applicability": {"types_a": ["duct"], "types_b": ["cable_tray"]}, "thresholds": {"min_mm": 100, "kind": "installation"},
+   "validation_status": "approved", "source_reference": "example only"}
+]}

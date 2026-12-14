@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AEC-Verify viewer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--bd:#d0d0d0;--panel:#f6f6f4}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--bd:#333;--panel:#202020}}
+body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--fg);display:flex;flex-wrap:wrap}
+#c{flex:1 1 560px;min-width:300px;height:70vh;border-bottom:1px solid var(--bd);touch-action:none}
+#side{flex:1 1 280px;padding:10px;max-height:70vh;overflow:auto;background:var(--panel)}
+label{display:block;margin:6px 0;color:var(--mut)} input[type=range]{width:100%} h3{margin:8px 0 4px;font-size:14px}
+.chip{display:inline-block;padding:1px 6px;margin:1px;border:1px solid var(--bd);border-radius:10px;font-size:12px}
+.f{border-left:4px solid #d33;padding:2px 6px;margin:4px 0;font-size:12px}.f.w{border-color:#e8a000}
+</style></head><body><canvas id="c"></canvas><div id="side"><b id="title"></b>
+<label>Q1 (x) <span id="v1"></span><input id="q1" type="range" min="0" value="0"></label>
+<label>Q2 (y) <span id="v2"></span><input id="q2" type="range" min="0" value="0"></label>
+<label>Q3 (z) <span id="v3"></span><input id="q3" type="range" min="0" value="0"></label>
+<label>Neighbour radius (cells) <span id="vr"></span><input id="r" type="range" min="1" max="4" value="1"></label>
+<label><input id="grid" type="checkbox"> show grid</label>
+<h3>Scan result</h3><div id="scan"></div><h3>Findings</h3><div id="finds"></div>
+<p style="color:var(--mut);font-size:12px">Candidates only: sharing a cell is not a collision. Findings come from exact geometry checks.</p></div>
+<script>
+const D={"name": "demo_plant_room", "status": "MODEL_FAILED_VERIFICATION", "origin": [0.0, -75.0, 0.0], "cell": 1000.0, "dims": [9, 5, 5], "center": [4200.0, 1970.0, 2200.0], "span": 8400.0, "objects": [{"id": "C1", "disc": "STRUCTURAL", "kind": "box", "lo": [0.0, 0.0, 0.0], "hi": [300.0, 300.0, 4000.0]}, {"id": "B1", "disc": "STRUCTURAL", "kind": "box", "lo": [0.0, 0.0, 4000.0], "hi": [6000.0, 250.0, 4400.0]}, {"id": "D1", "disc": "MECHANICAL", "kind": "pipe", "pts": [[500.0, 125.0, 3900.0], [5500.0, 125.0, 3900.0]]}, {"id": "P1", "disc": "MECHANICAL", "kind": "pipe", "pts": [[500.0, 2000.0, 3000.0], [5500.0, 2000.0, 3000.0]]}, {"id": "K1", "disc": "ELECTRICAL", "kind": "pipe", "pts": [[500.0, 4000.0, 2500.0], [5500.0, 4000.0, 2500.0]]}, {"id": "SB1", "disc": "ELECTRICAL", "kind": "box", "lo": [6500.0, 3500.0, 0.0], "hi": [7500.0, 4000.0, 2000.0]}, {"id": "PU1", "disc": "MECHANICAL", "kind": "box", "lo": [7800.0, 3500.0, 0.0], "hi": [8400.0, 4000.0, 800.0]}], "findings": [{"loc": [3000.0, 125.0, 4050.0], "sev": "clash", "text": "GEOMETRIC_CLASH: B1 / D1 measured -100.0 mm, required 0.0 mm (M<3,0,4>)"}, {"loc": [300.0, 150.0, 3850.0], "sev": "clr", "text": "CLEARANCE_VIOLATION: C1 / D1 measured 0.0 mm, required 25.0 mm (M<0,0,3>)"}, {"loc": [7550.0, 3750.0, 700.0], "sev": "clr", "text": "CLEARANCE_VIOLATION: PU1 / SB1 measured 300.0 mm, required 600.0 mm (M<7,3,0>)"}], "cells": {"0,0,0": ["C1"], "0,0,1": ["C1"], "0,0,2": ["C1"], "0,0,3": ["C1", "D1"], "0,0,4": ["B1", "C1", "D1"], "1,0,4": ["B1", "D1"], "2,0,4": ["B1", "D1"], "3,0,4": ["B1", "D1"], "4,0,4": ["B1", "D1"], "5,0,4": ["B1", "D1"], "6,0,4": ["B1"], "1,0,3": ["D1"], "2,0,3": ["D1"], "3,0,3": ["D1"], "4,0,3": ["D1"], "5,0,3": ["D1"], "0,1,2": ["P1"], "0,1,3": ["P1"], "0,2,2": ["P1"], "0,2,3": ["P1"], "1,1,2": ["P1"], "1,1,3": ["P1"], "1,2,2": ["P1"], "1,2,3": ["P1"], "2,1,2": ["P1"], "2,1,3": ["P1"], "2,2,2": ["P1"], "2,2,3": ["P1"], "3,1,2": ["P1"], "3,1,3": ["P1"], "3,2,2": ["P1"], "3,2,3": ["P1"], "4,1,2": ["P1"], "4,1,3": ["P1"], "4,2,2": ["P1"], "4,2,3": ["P1"], "5,1,2": ["P1"], "5,1,3": ["P1"], "5,2,2": ["P1"], "5,2,3": ["P1"], "0,4,2": ["K1"], "1,4,2": ["K1"], "2,4,2": ["K1"], "3,4,2": ["K1"], "4,4,2": ["K1"], "5,4,2": ["K1"], "6,3,0": ["SB1"], "6,3,1": ["SB1"], "6,3,2": ["SB1"], "6,4,0": ["SB1"], "6,4,1": ["SB1"], "6,4,2": ["SB1"], "7,3,0": ["PU1", "SB1"], "7,3,1": ["SB1"], "7,3,2": ["SB1"], "7,4,0": ["PU1", "SB1"], "7,4,1": ["SB1"], "7,4,2": ["SB1"], "8,3,0": ["PU1"], "8,4,0": ["PU1"]}};const cv=document.getElementById('c'),g=cv.getContext('2d');
+const COL={STRUCTURAL:'#2f6fd0',MECHANICAL:'#1d9e75',ELECTRICAL:'#d98a00',CIVIL:'#8a6d3b',MACHINE_DESIGN:'#8b4fc8',UNCLASSIFIED:'#888'};
+let yaw=-0.7,pitch=0.5,zoom=1,drag=null;const c0=D.center;
+function proj(p){let x=p[0]-c0[0],y=p[1]-c0[1],z=p[2]-c0[2];let a=Math.cos(yaw),b=Math.sin(yaw);let x1=x*a-y*b,y1=x*b+y*a;
+let c=Math.cos(pitch),s=Math.sin(pitch);let y2=y1*c-z*s,z2=y1*s+z*c;const k=Math.min(cv.width,cv.height)/(D.span*1.3)*zoom;return[cv.width/2+x1*k,cv.height/2-z2*k,y2]}
+function line(a,b,col,w){const A=proj(a),B=proj(b);g.strokeStyle=col;g.lineWidth=w||1;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}
+function box(lo,hi,col,w){const v=[];for(let i=0;i<8;i++)v.push([i&1?hi[0]:lo[0],i&2?hi[1]:lo[1],i&4?hi[2]:lo[2]]);
+[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]].forEach(e=>line(v[e[0]],v[e[1]],col,w))}
+function cellBox(q){const o=D.origin,s=D.cell;return[[o[0]+q[0]*s,o[1]+q[1]*s,o[2]+q[2]*s],[o[0]+(q[0]+1)*s,o[1]+(q[1]+1)*s,o[2]+(q[2]+1)*s]]}
+function sel(){return[+q1.value,+q2.value,+q3.value]}
+function scan(q,r){const ids=new Set(),cells=[];for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const n=[q[0]+i,q[1]+j,q[2]+k];
+if(n.some((v,a)=>v<0||v>=D.dims[a]))continue;const key=n.join(',');const c=D.cells[key];if(c){cells.push(n);c.forEach(x=>ids.add(x))}}return{ids:[...ids].sort(),cells}}
+function draw(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;g.clearRect(0,0,cv.width,cv.height);
+if(grid.checked)Object.keys(D.cells).forEach(k=>{const q=k.split(',').map(Number),b=cellBox(q);box(b[0],b[1],'rgba(128,128,128,.25)',.5)});
+const q=sel(),r=+document.getElementById('r').value,S=scan(q,r);const hi=new Set(S.ids);
+D.objects.forEach(o=>{const col=hi.has(o.id)?COL[o.disc]||'#888':(COL[o.disc]||'#888')+'55';const w=hi.has(o.id)?2:1;
+if(o.kind==='pipe')for(let i=0;i<o.pts.length-1;i++)line(o.pts[i],o.pts[i+1],col,w+1);else box(o.lo,o.hi,col,w)});
+const nb=D.cell;S.cells.forEach(n=>{const b=cellBox(n);box(b[0],b[1],'rgba(220,60,60,.45)',1)});const b=cellBox(q);box(b[0],b[1],'#d33',2.5);
+D.findings.forEach(f=>{const P=proj(f.loc);g.fillStyle=f.sev==='clash'?'#d33':'#e8a000';g.beginPath();g.arc(P[0],P[1],5,0,7);g.fill()});
+v1.textContent=q[0];v2.textContent=q[1];v3.textContent=q[2];vr.textContent=r;
+document.getElementById('scan').innerHTML='<div>'+S.cells.length+' occupied of '+(Math.pow(2*r+1,3))+' cells scanned</div>'+S.ids.map(i=>'<span class="chip">'+i+'</span>').join('')}
+q1.max=D.dims[0]-1;q2.max=D.dims[1]-1;q3.max=D.dims[2]-1;title.textContent=D.name+' - '+D.status;
+finds.innerHTML=D.findings.map(f=>'<div class="f '+(f.sev==='clash'?'':'w')+'">'+f.text+'</div>').join('')||'<i>none</i>';
+['q1','q2','q3','r','grid'].forEach(i=>document.getElementById(i).oninput=draw);
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;
+cv.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];draw()};
+cv.onwheel=e=>{e.preventDefault();zoom*=e.deltaY<0?1.1:.9;draw()};addEventListener('resize',draw);draw();
+</script></body></html>
