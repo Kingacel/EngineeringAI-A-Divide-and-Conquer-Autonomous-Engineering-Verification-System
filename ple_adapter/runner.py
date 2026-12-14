@@ -133,7 +133,7 @@ class TaskRunner:
             out.plan = plan.to_dict()
             monitor.budget = ExecutionBudget.plan(guard.deadline.total_s, plan)                                   # stage targets scaled to this task
             out.timings["stage_targets_s"] = {k: round(v, 1) for k, v in monitor.budget.targets.items()}
-            hooks.log(f"plan: {plan.discipline}, pipeline {plan.pipeline}, {len(files)} input files, deliverables {[d['path'] for d in deliverables]}")
+            hooks.log(f"plan: {plan.discipline}, pipeline {plan.pipeline}, {len(files)} input files, {len(deliverables)} deliverable(s)")      # counts only: task content is never logged
             session = Session(out_dir=ws.outputs, input_dir=ws.inputs)
 
             # 3 pre-analysis (deterministic engineering core) --------------------------------------------------------------
@@ -141,7 +141,7 @@ class TaskRunner:
             pre = self._pre_analysis(plan, files, env, ws, session, guard)
             out.manifest.notes.extend(pre.get("notes", []))
             if pre.get("summary"):
-                hooks.log("pre-analysis: " + pre["summary"]); progress.update(pre=pre["summary"])
+                hooks.log("pre-analysis completed"); progress.update(pre=pre["summary"])
 
             # 4 agent -----------------------------------------------------------------------------------------------------------
             try:
@@ -157,7 +157,7 @@ class TaskRunner:
             checker = _RemoteAcceptance(plan, env, lambda path, state: progress.update(deliverable=(path, state)))
             agent = EngineeringAgent(session, llm, max_steps=self.max_steps, stop_check=guard.should_stop, acceptance_check=checker,
                                      extra_system=self._system_note(ctx, plan, pre), on_text=lambda t: progress.update(agent_text=t[:6000]),
-                                     on_tool=lambda n, a, r: hooks.log(f"tool {n}: {r[:160].replace(chr(10), ' ')}"),
+                                     on_tool=lambda n, a, r: hooks.log(f"tool {n}: {'error' if r.startswith('{\"error\"') else 'ok'}, {len(r)} chars"),      # never the content itself
                                      offline_fallback=False, reraise=(CancelledError, DeadlineExceeded, ModelError), nudge=coach.message)
             add_task_tools(agent.tools, env, ctx, ws.outputs, hooks.log, time_cap=guard.deadline.usable_remaining)
             for cfg in ctx.mcp_servers:
@@ -208,6 +208,8 @@ class TaskRunner:
             if out.status == "done" and plan and plan.deliverables and not out.manifest.all_ok():
                 out.status = "partial"
             out.final_message = self._final_message(out, plan)
+            if out.status == "cancelled":                       # nothing could be re-verified after a cancel: report what the ledger last saw
+                out.final_message = (out.final_message + "\n" + progress.compose())[:15000]
             try:
                 if ws.root.exists():
                     (ws.outputs / "delivery_manifest.json").write_text(out.manifest.to_json(), encoding="utf-8")
@@ -312,7 +314,7 @@ class TaskRunner:
                 D.record(out.manifest, remote, fmt, local)
                 e.write_status = "WRITTEN_REMOTE"
                 e.generated_path = remote
-                hooks.log(f"deliverable {remote}: {e.validation_status} ({e.size} bytes)")
+                hooks.log(f"deliverable verified: {e.validation_status} ({e.size} bytes)")
             except CancelledError:
                 raise
             except (RemoteError, PathError) as ex:

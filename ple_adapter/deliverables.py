@@ -60,7 +60,6 @@ class ManifestEntry:
 @dataclass
 class DeliveryManifest:
     entries: list = field(default_factory=list)
-    protocol_verified: bool = False
     notes: list = field(default_factory=list)
 
     def entry(self, requested, fmt) -> ManifestEntry:
@@ -73,7 +72,7 @@ class DeliveryManifest:
         return bool(self.entries) and all(e.write_status in ("GENERATED", "WRITTEN_REMOTE") and e.validation_status == "VALID" for e in self.entries)
 
     def to_json(self) -> str:
-        return json.dumps({"protocol_verified": self.protocol_verified, "notes": self.notes, "all_ok": self.all_ok(), "entries": [asdict(e) for e in self.entries]}, indent=2, default=str)
+        return json.dumps({"notes": self.notes, "all_ok": self.all_ok(), "entries": [asdict(e) for e in self.entries]}, indent=2, default=str)
 
 
 # ================================================================================ writers

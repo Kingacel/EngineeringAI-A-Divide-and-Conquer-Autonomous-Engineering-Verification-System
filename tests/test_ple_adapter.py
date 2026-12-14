@@ -186,7 +186,7 @@ class DeliverableTests(unittest.TestCase):
         e2 = D.record(m, "/out/none.pdf", "pdf", self.d / "none.pdf"); self.assertEqual((e2.write_status, e2.validation_status), ("NOT_WRITTEN", "NOT_VALIDATED")); self.assertFalse(m.all_ok())
 
 
-ORIG_URLOPEN = model_client.urllib.request.urlopen      # restored after every test so a fake never leaks into other test modules
+ORIG_POST = model_client._post      # restored after every test so a fake never leaks into other test modules
 
 
 class Err(urllib.error.HTTPError):
@@ -198,7 +198,7 @@ class ModelClientTests(unittest.TestCase):
     ENV = {"MODEL_NAME": "gemini-3.1-pro-preview", "MODEL_BASE_URL": "http://proxy.local/v1", "MODEL_API_KEY": "k-test"}
 
     def setUp(self): self.slept = []; self.usage = []
-    def tearDown(self): model_client.urllib.request.urlopen = ORIG_URLOPEN
+    def tearDown(self): model_client._post = ORIG_POST
 
     def _llm(self, outcomes, guard=None, **kw):
         llm = ResilientLLM(guard, on_usage=lambda *a: self.usage.append(a), env=self.ENV, sleep=self.slept.append, rng=__import__("random").Random(1), **kw)
@@ -206,11 +206,11 @@ class ModelClientTests(unittest.TestCase):
         class R(io.BytesIO):
             def __enter__(s): return s
             def __exit__(s, *a): pass
-        def fake(req, timeout=0):
+        def fake(req, timeout=0, holder=None):
             self.bodies.append(json.loads(req.data)); o = next(it)
             if isinstance(o, Exception): raise o
             return R(json.dumps(o if isinstance(o, dict) and "choices" in o else {"choices": [{"message": {"role": "assistant", "content": o}}], "usage": {"prompt_tokens": 11, "completion_tokens": 3, "prompt_tokens_details": {"cached_tokens": 5}}}).encode())
-        model_client.urllib.request.urlopen = fake
+        model_client._post = fake
         return llm
 
     def test_config_comes_only_from_injected_env_and_fails_clearly(self):

@@ -49,7 +49,7 @@ def add_task_tools(tools: dict, env: RemoteEnv, ctx: TaskContext, scratch: Path,
         return run
 
     def clamp(requested):
-        wanted = min(max(int(requested), 1), 600)
+        wanted = min(max(int(requested), 1), int(ctx.limits.get("exec_timeout_sec") or 600))      # the task's own exec limit
         if time_cap is None:
             return wanted
         left = time_cap()
@@ -87,7 +87,7 @@ def add_task_tools(tools: dict, env: RemoteEnv, ctx: TaskContext, scratch: Path,
             _append(env, p, data)
         else:
             env.write_file(p, data)
-        log(f"wrote {p} ({len(data)} bytes)")
+        log(f"wrote a file ({len(data)} bytes)")
         return {"written": p, "bytes": len(data)}
 
     def t_fetch(path):
@@ -108,7 +108,7 @@ def add_task_tools(tools: dict, env: RemoteEnv, ctx: TaskContext, scratch: Path,
         back = env.read_file(p, len(data) + 1)
         if sha256(back) != sha256(data):
             return {"error": f"read-back of {p} did not match what was written"}
-        log(f"pushed {p} ({len(data)} bytes)")
+        log(f"pushed a file ({len(data)} bytes)")
         return {"written": p, "bytes": len(data), "verified": True}
 
     reg = [

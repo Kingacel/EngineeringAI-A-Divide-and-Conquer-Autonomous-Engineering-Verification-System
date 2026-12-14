@@ -20,10 +20,14 @@ HOW IT WORKS
 """
 from __future__ import annotations
 
+import functools
+import http.client
 import json
 import os
 import random
 import re
+import socket
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -37,6 +41,45 @@ NO_RETRY_STATUS = {400, 401, 403, 404, 413, 422}
 CONTEXT_FULL = re.compile(r"context.?(length|window)|prompt is too long|maximum prompt length|exceed[^.]{0,40}(token|context)", re.I)
 DEFAULT_MAX_OUTPUT = 32000
 CUT_KEEP = 1000
+
+
+class _Holder:
+    """Remembers the socket of ONE in-flight model request so another thread can close it (cancel must stop model calls immediately)."""
+    sock = None
+    aborted = False
+
+    def abort(self):
+        self.aborted = True
+        sock = self.sock
+        if sock is not None:
+            for fn in (lambda: sock.shutdown(socket.SHUT_RDWR), sock.close):
+                try:
+                    fn()
+                except OSError:
+                    pass
+
+
+def _capturing(base_cls, holder):
+    class Conn(base_cls):
+        def connect(self):
+            super().connect()                      # includes the proxy CONNECT tunnel and TLS
+            holder.sock = self.sock
+    return Conn
+
+
+class _HTTP(urllib.request.HTTPHandler):
+    def __init__(self, holder): super().__init__(); self.holder = holder
+    def http_open(self, req): return self.do_open(_capturing(http.client.HTTPConnection, self.holder), req)
+
+
+class _HTTPS(urllib.request.HTTPSHandler):
+    def __init__(self, holder): super().__init__(); self.holder = holder
+    def https_open(self, req): return self.do_open(_capturing(http.client.HTTPSConnection, self.holder), req, context=self._context)
+
+
+def _post(req, timeout, holder):
+    """Open `req` with the standard opener (so HTTPS_PROXY / HTTP_PROXY are honoured) but through connections the holder can close."""
+    return urllib.request.build_opener(_HTTP(holder), _HTTPS(holder)).open(req, timeout=timeout)
 
 
 class ModelError(Exception):
@@ -131,8 +174,24 @@ class ResilientLLM:
             body["reasoning_effort"] = self.effort
         req = urllib.request.Request(self.base + "/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read())
+        holder, box = _Holder(), {}
+
+        def work():
+            try:
+                with _post(req, timeout, holder) as r:
+                    box["data"] = json.loads(r.read())
+            except BaseException as e:             # re-raised in the calling thread
+                box["err"] = e
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+        while t.is_alive():
+            t.join(0.2)
+            if self.guard and self.guard.cancel.cancelled:       # evaluator cancelled: close the connection NOW, do not wait for the answer
+                holder.abort()
+                raise CancelledError(self.guard.cancel.reason)
+        if "err" in box:
+            raise box["err"]
+        return box["data"]
 
     def chat(self, messages, tools=None, temperature=None):          # `temperature` accepted for interface compatibility, never sent
         messages = trim_messages(messages, self.max_context_chars)

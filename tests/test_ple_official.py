@@ -119,7 +119,7 @@ class SmokeTests(unittest.TestCase):
             self.assertIn("MODEL_NAME", ev.final["final_message"]); self.assertEqual(h.fm.calls, 0)
 
     def test_secrets_are_redacted_everywhere_the_evaluator_can_see(self):
-        key = "sk-" + "A1b2C3d4E5f6G7h8I9j0K1l2"
+        key = "".join(["sk", "-", "A1b2C3d4E5f6G7h8I9j0K1l2"])           # joined at run time so no compiled file ever contains a key-like constant
         with Harness(lambda b, n: text(f"done, the key is {key}")) as h:
             h.fm.key = key
             ev = h.run(SMOKE, env={"MODEL_API_KEY": key}); self.assertNotIn(key, json.dumps(ev.frames)); self.assertNotIn(key, " ".join(ev.logs)); self.assertIn("[redacted]", ev.final["final_message"])

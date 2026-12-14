@@ -13,7 +13,9 @@ HOW IT WORKS
 from __future__ import annotations
 
 import asyncio
+import base64
 import concurrent.futures
+import hashlib
 import re
 
 import taskbridge
@@ -24,6 +26,9 @@ from .task_context import TaskContext
 
 READ_LIMIT = 10_000_000          # protocol: one read returns at most 10 MB
 FIND_LIMIT = 5000                # lines of a directory listing
+PART_BYTES = 60_000              # raw bytes per exec slice: its base64 (80 KB) fits the 100 KB output limit
+PART_WORKERS = 6                 # protocol allows 8 requests in flight
+MAX_PARTS_BYTES = 256 * 1024 * 1024
 
 
 class LoopBridge:
@@ -85,9 +90,33 @@ class TaskbridgeRemoteEnv(RemoteEnv):
 
     def read_file(self, path, max_bytes=None):
         p = self.ctx.resolve(path)
-        data = self.bridge.call(self.session.read_file(p))          # raises RemoteError for missing / >10 MB
-        if max_bytes is not None and len(data) > max_bytes:
-            raise RemoteError(f"{p} is {len(data)} bytes, over the {max_bytes} allowed here")
+        r = self.bridge.call(self.session.read_result(p))
+        if not r.get("ok"):
+            raise RemoteError(str(r.get("error") or f"cannot read {p}"))
+        size = int(r.get("size") or 0)
+        if max_bytes is not None and size > max_bytes:
+            raise RemoteError(f"{p} is {size} bytes, over the {max_bytes} allowed here")
+        if r.get("truncated"):                                       # protocol: one read returns at most 10 MB -> "read it in parts"
+            return self._read_in_parts(p, size)
+        return base64.b64decode(r["content_b64"])
+
+    def _read_in_parts(self, p: str, size: int) -> bytes:
+        """Large file: parallel `dd | base64` slices through exec (each reply stays under the 100 KB output limit), then a SHA-256 check."""
+        if size > MAX_PARTS_BYTES:
+            raise RemoteError(f"{p} is {size} bytes, over the {MAX_PARTS_BYTES} this harness will transfer")
+        n = -(-size // PART_BYTES)
+        def part(i):
+            r = self.exec(f"dd if={_q(p)} bs={PART_BYTES} skip={i} count=1 2>/dev/null | base64 -w0", None, 60)
+            if r.exit_code != 0 or r.truncated:
+                raise RemoteError(f"reading part {i + 1}/{n} of {p} failed")
+            return base64.b64decode(r.stdout.strip())
+        with concurrent.futures.ThreadPoolExecutor(max_workers=PART_WORKERS) as ex:
+            data = b"".join(ex.map(part, range(n)))
+        if len(data) != size:
+            raise RemoteError(f"{p}: got {len(data)} of {size} bytes")
+        want = self.exec(f"sha256sum {_q(p)}", None, 120).stdout.split()
+        if want and want[0] != hashlib.sha256(data).hexdigest():
+            raise RemoteError(f"{p}: checksum mismatch after reading in parts")
         return data
 
     def write_file(self, path, data):

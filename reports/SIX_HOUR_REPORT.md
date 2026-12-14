@@ -26,7 +26,7 @@ Verified: cancellation (cancel -> `done` within the 10 s grace), deadline enforc
 |---|---|
 | smoke task end-to-end (excl. process start) | 0.05-0.07 s, 18 frames, 5 requests, 2 usage frames |
 | harness process start until listening | ~0.2-0.3 s |
-| cancel -> `done` | 2.0 s (limit 10 s; includes taskbridge's own 2 s pre-cancel grace) |
+| cancel -> `done` | 0.20 s after the abortable-model-call fix (was 2.0 s, limit 10 s) |
 | timeout recovery, 24 s budget, model hangs after the file exists | `done` at 16.0 s (reserve 8 s), file preserved |
 | simulated 6 h run (fake clock, model "thinks" 2 h/3.9 h/0.1 h per call) | exactly 3 model calls, wrap-up delivered, `processing` = 6.00 h, overrun warning logged |
 | core performance (unchanged by this stage) | large model: old code 66.65 s vs current 7.04 s on this machine (9.5x); findings digests identical |

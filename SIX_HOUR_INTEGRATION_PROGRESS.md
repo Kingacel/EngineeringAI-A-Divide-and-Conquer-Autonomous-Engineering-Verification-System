@@ -22,7 +22,7 @@ Preceding stages (all done, see `reports/`): engineering core + plan features, p
 - `ple_adapter/task_context.py`: `budget_s()` capped at 6 h.
 - Not touched: spatial engine, discipline modules, rules, clash/clearance algorithms.
 
-## 3. Completed tests (129 pass, 3 consecutive full runs, ~71 s each)
+## 3. Completed tests (140 pass after the AGENTS.md pass - see reports/REVIEW_FINDINGS_RESPONSE.md; earlier 129)
 `tests/test_deadline_budget.py` (16): budget model/scaling/adaptation, cap, monitor, coach, clamps (exec, run_python, MCP), ledger, **simulated 6 h run on a fake clock**, **real-clock recovery runs** (timeout recovery, cancel preserving progress, normal run).
 `tests/test_zz_isolation.py` (3): urlopen restored, environment restored, no leaked child processes.
 Earlier: engineering (24), plan features (23), incremental-equivalence (3), secret scan (3), adapter components (42), official-protocol end-to-end (16).
@@ -49,3 +49,6 @@ Run the official checks with Docker and the real gateway: `uv run python -m kit 
 
 ## Resume instructions (new session / new usage window)
 1. Read this file and `reports/SIX_HOUR_REPORT.md`. 2. `python -m unittest tests.test_aec_plan tests.test_deadline_budget tests.test_engineering_agent tests.test_incremental_equivalence tests.test_no_secrets tests.test_ple_adapter tests.test_ple_official tests.test_zz_isolation` (expect 129 OK). 3. `git status`/diff to see changes. 4. Continue from section 8; do not redo sections 2-3.
+
+## Update after the AGENTS.md review pass
+Fixed: task content in logs, abortable model calls on cancel, task exec limit, files >10 MB in parts, stale manifest field, cancelled-message ledger regression. Details and tests: `reports/REVIEW_FINDINGS_RESPONSE.md`. Cancel->done latency now ~0.2 s. Next action unchanged (section 8: official Docker checks).
