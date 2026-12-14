@@ -1,0 +1,224 @@
+# Full PLE pipeline in GitHub Actions (AGENTS.md steps 3-4), triggered manually:
+#   Actions -> ple-full -> Run workflow
+#
+#   prep      unit tests + official `kit check` + builds the dev-task list
+#   dev       ONE JOB PER DEV TASK, run one after another (max-parallel: 1). Each job runs
+#             `eval/run.py --tasks <id>` and commits the updated artifacts/ to the branch.
+#             (A GitHub job is capped at 6 h and a task can use 6 h, so the 29 tasks cannot share one job;
+#              the kit keeps the other tasks' folders when a single task is rerun.)
+#   finalize  `kit artifacts` + `eval/run.py --artifacts` (judge only) on the committed result.
+#
+# REQUIRED repository secrets (Settings -> Secrets and variables -> Actions):
+#   GCP_SA_KEY        JSON key of a service account with "Vertex AI User" in your Google Cloud project
+#   VERTEXAI_PROJECT  that project's id
+#   HF_TOKEN          Hugging Face read token for the dev-set dataset (request access on the dataset page)
+# OPTIONAL: PLE_KIT_TOKEN (PAT with read access, only if the competition repo is private)
+# OPTIONAL repository variables: PLE_KIT_REPO (default google-research/ple), PLE_RUNNER (default ubuntu-latest;
+#   set to a larger runner label or a self-hosted label - the full dev set sizes one slot at 6 CPUs / 16.25 GB).
+# No key is ever written in this file or committed.
+name: ple-full
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: "Comma-separated dev task ids (empty = all 29)"
+        default: ""
+      run_kit_check:
+        description: "Run the official kit check first"
+        type: boolean
+        default: true
+      rebuild:
+        description: "Force a fresh harness build (--rebuild)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ple-full-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  KIT_REPO: ${{ vars.PLE_KIT_REPO || 'google-research/ple' }}
+  RUNNER_LABEL: ${{ vars.PLE_RUNNER || 'ubuntu-latest' }}
+
+jobs:
+  prep:
+    runs-on: ${{ vars.PLE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 120
+    outputs:
+      tasks: ${{ steps.list.outputs.tasks }}
+    steps:
+      - name: Entry repository (sibling of the kit, never inside it)
+        uses: actions/checkout@v4
+        with:
+          path: entry
+      - name: Official competition kit
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PLE_KIT_REPO || 'google-research/ple' }}
+          token: ${{ secrets.PLE_KIT_TOKEN || github.token }}
+          path: ple
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - name: Unit tests (same pins as the competition install)
+        working-directory: entry
+        env:
+          PYTHONWARNINGS: ignore
+        run: |
+          pip install -r requirements-ple.txt -r requirements-dev.txt
+          python -m unittest tests.test_aec_plan tests.test_agents_md_rules tests.test_deadline_budget \
+            tests.test_engineering_agent tests.test_incremental_equivalence tests.test_no_secrets \
+            tests.test_ple_adapter tests.test_ple_official tests.test_zz_isolation
+      - name: Dev task list
+        id: list
+        env:
+          WANTED: ${{ inputs.tasks }}
+        run: |
+          python - <<'PY'
+          import json, os, yaml
+          ids = [t["id"] for t in yaml.safe_load(open("ple/eval/dev_set.yaml"))["tasks"]]
+          wanted = [x.strip() for x in os.environ.get("WANTED", "").split(",") if x.strip()]
+          bad = [w for w in wanted if w not in ids]
+          assert not bad, f"unknown task ids: {bad}"
+          sel = wanted or ids
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("tasks=" + json.dumps(sel) + "\n")
+          print(len(sel), "tasks:", sel)
+          PY
+      - uses: google-github-actions/auth@v2
+        if: ${{ inputs.run_kit_check }}
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Start the local Vertex AI model proxy
+        if: ${{ inputs.run_kit_check }}
+        env:
+          VERTEXAI_PROJECT: ${{ secrets.VERTEXAI_PROJECT }}
+        run: |
+          KEY=$(openssl rand -hex 24); echo "::add-mask::$KEY"
+          echo "MODEL_PROXY_KEY=$KEY" >> "$GITHUB_ENV"
+          echo "MODEL_PROXY_URL=http://localhost:4000" >> "$GITHUB_ENV"
+          echo "VERTEXAI_PROJECT=$VERTEXAI_PROJECT" >> "$GITHUB_ENV"
+          cd ple && MODEL_PROXY_KEY=$KEY nohup kit/model_proxy/start.sh > "$RUNNER_TEMP/proxy.log" 2>&1 &
+          for i in $(seq 1 90); do curl -fs http://localhost:4000/health/liveliness >/dev/null && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/proxy.log"; exit 1
+      - name: "kit check (submission.yaml, files, build, model, listen, smoke, cancel)"
+        if: ${{ inputs.run_kit_check }}
+        working-directory: ple
+        run: uv run python -m kit check ../entry --cancel-test ${{ inputs.rebuild && '--rebuild' || '' }}
+      - name: Kit logs
+        if: always() && inputs.run_kit_check
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit-check-logs
+          path: ~/.cache/plebench/
+          if-no-files-found: warn
+
+  dev:
+    needs: prep
+    runs-on: ${{ vars.PLE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 1          # artifacts/ and manifest.json are updated task by task on the same branch
+      matrix:
+        task: ${{ fromJSON(needs.prep.outputs.tasks) }}
+    steps:
+      - name: Entry repository (latest branch tip, so earlier tasks' artifacts are included)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          path: entry
+          fetch-depth: 0
+      - name: Official competition kit
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PLE_KIT_REPO || 'google-research/ple' }}
+          token: ${{ secrets.PLE_KIT_TOKEN || github.token }}
+          path: ple
+      - uses: astral-sh/setup-uv@v5
+      - name: Harbor 0.20.0
+        run: uv tool install harbor==0.20.0 --with websockets
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Local Vertex AI model proxy + env file (outside both repositories)
+        env:
+          VERTEXAI_PROJECT: ${{ secrets.VERTEXAI_PROJECT }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          KEY=$(openssl rand -hex 24); echo "::add-mask::$KEY"
+          export MODEL_PROXY_KEY=$KEY
+          (cd ple && nohup kit/model_proxy/start.sh > "$RUNNER_TEMP/proxy.log" 2>&1 &)
+          for i in $(seq 1 90); do curl -fs http://localhost:4000/health/liveliness >/dev/null && break; sleep 2; done
+          curl -fs http://localhost:4000/health/liveliness >/dev/null || { cat "$RUNNER_TEMP/proxy.log"; exit 1; }
+          umask 077
+          printf 'MODEL_PROXY_URL=http://localhost:4000\nMODEL_PROXY_KEY=%s\nHF_TOKEN=%s\n' "$KEY" "$HF_TOKEN" > "$RUNNER_TEMP/local.env"
+      - name: "Run dev task ${{ matrix.task }}"
+        working-directory: ple
+        run: >
+          uv run python eval/run.py ../entry --env-file "$RUNNER_TEMP/local.env"
+          --tasks "${{ matrix.task }}" ${{ inputs.rebuild && '--rebuild' || '' }}
+      - name: Commit artifacts (harness files untouched, so the manifest stays valid)
+        working-directory: entry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git commit -m "dev artifacts: ${{ matrix.task }}"
+          for i in 1 2 3 4 5; do git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && exit 0; sleep $((i*5)); done
+          exit 1
+      - name: Run logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-${{ matrix.task }}
+          path: |
+            ple/runs/
+            ~/.cache/plebench/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  finalize:
+    needs: [prep, dev]
+    if: ${{ !cancelled() && needs.dev.result != 'skipped' && inputs.tasks == '' }}
+    runs-on: ${{ vars.PLE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          path: entry
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PLE_KIT_REPO || 'google-research/ple' }}
+          token: ${{ secrets.PLE_KIT_TOKEN || github.token }}
+          path: ple
+      - uses: astral-sh/setup-uv@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Validate committed artifacts against the evaluator's rules
+        working-directory: ple
+        run: uv run python -m kit artifacts ../entry
+      - name: Model proxy for the judge
+        env:
+          VERTEXAI_PROJECT: ${{ secrets.VERTEXAI_PROJECT }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          KEY=$(openssl rand -hex 24); echo "::add-mask::$KEY"
+          export MODEL_PROXY_KEY=$KEY
+          (cd ple && nohup kit/model_proxy/start.sh > "$RUNNER_TEMP/proxy.log" 2>&1 &)
+          for i in $(seq 1 90); do curl -fs http://localhost:4000/health/liveliness >/dev/null && break; sleep 2; done
+          umask 077
+          printf 'MODEL_PROXY_URL=http://localhost:4000\nMODEL_PROXY_KEY=%s\nHF_TOKEN=%s\n' "$KEY" "$HF_TOKEN" > "$RUNNER_TEMP/local.env"
+      - name: Grade the committed artifacts as the evaluator does (judge only)
+        working-directory: ple
+        run: uv run python eval/run.py --artifacts ../entry --env-file "$RUNNER_TEMP/local.env" | tee "$RUNNER_TEMP/score.txt"
+      - name: Score summary
+        run: |
+          { echo '### Dev-set score'; echo '```'; tail -60 "$RUNNER_TEMP/score.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
