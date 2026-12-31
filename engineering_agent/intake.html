@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Building model</title>
+<style>:root{--bg:#fff;--fg:#172238;--steel:#3b4f7a;--red:#d93025;--line:#d5dbe8;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#141414;--fg:#e8ebf2;--steel:#7f93bd;--red:#f28b82;--line:#343a48}}
+body{margin:0 auto;max-width:900px;padding:14px;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+canvas{width:100%;height:55vh;border:1px solid var(--line);border-radius:12px;touch-action:none}
+button{background:none;color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:5px 11px;margin:3px}
+#info{border-left:3px solid var(--red);padding-left:10px;white-space:pre-line;margin-top:10px}</style>
+<h2 id="title">Building model</h2><input type="file" id="file" accept=".ifc,.json,.obj,.stl">
+<p id="status">Loading sample…</p><canvas id="cv"></canvas><div id="chips"></div><div id="info"></div>
+<script>
+const $=i=>document.getElementById(i),g=$('cv').getContext('2d');let D,yaw=-.7,pick,kind,hit=[],down,last;
+const token=location.hash.slice(1),head=token?{Authorization:'Bearer '+token}:{};
+function draw(){const c=$('cv'),W=c.width=c.clientWidth,H=c.height=c.clientHeight;if(!D)return;
+const pr=p=>{const x=p[0]*Math.cos(yaw)-p[1]*Math.sin(yaw),y=p[0]*Math.sin(yaw)+p[1]*Math.cos(yaw);return[x,y*.5-p[2]*.87,y*.87+p[2]*.5]};
+const items=D.parts.map(p=>{const v=p.line||[0,1,2,3,4,5,6,7].map(i=>[0,1,2].map(a=>(i>>a&1?p.hi:p.lo)[a]));const s=v.map(pr);return{p,s,d:s.reduce((t,q)=>t+q[2],0)/s.length}}).sort((a,b)=>a.d-b.d);
+const all=items.flatMap(i=>i.s),mx=Math.min(...all.map(q=>q[0])),Mx=Math.max(...all.map(q=>q[0])),my=Math.min(...all.map(q=>q[1])),My=Math.max(...all.map(q=>q[1]));
+const k=.92*Math.min(W/(Mx-mx||1),H/(My-my||1)),at=q=>[W/2+(q[0]-(mx+Mx)/2)*k,H/2+(q[1]-(my+My)/2)*k];
+const css=n=>getComputedStyle(document.body).getPropertyValue(n);hit=[];
+for(const{p,s}of items){const on=p===pick||p.type===kind;g.strokeStyle=on?css('--red'):css('--steel');g.lineWidth=on?2:1;
+const faces=p.line?[s.map((_,i)=>i)]:[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+faces.sort((a,b)=>a.reduce((t,i)=>t+s[i][2],0)-b.reduce((t,i)=>t+s[i][2],0));
+for(const f of faces){const path=new Path2D();f.forEach((i,n)=>path[n?'lineTo':'moveTo'](...at(s[i])));
+if(!p.line){path.closePath();g.fillStyle=on?css('--red'):css('--bg');g.globalAlpha=on?.45:.75;g.fill(path);g.globalAlpha=1}g.stroke(path);hit.push({p,path,line:!!p.line})}}}
+function show(d){if(!d.ok){$('status').textContent=(d.state||'Error')+': '+(d.message||d.error);return}
+D=d;pick=kind=null;$('title').textContent=d.name.replace(/_/g,' ');$('info').textContent='Tap a part to see its data.';
+$('status').textContent=[d.parts.length+' parts',d.size.join(' × ')+' mm','source units: '+d.units,d.status,d.rejected.length?d.rejected.length+' rejected':'',...d.warnings].filter(Boolean).join(' · ');
+$('chips').replaceChildren(...Object.entries(d.counts).map(([t,n])=>{const b=document.createElement('button');b.textContent=t.replace(/_/g,' ')+' '+n;b.onclick=()=>{kind=kind===t?null:t;pick=null;draw()};return b}));draw()}
+const load=(url,o)=>fetch(url,o).then(r=>r.json()).then(show).catch(e=>$('status').textContent='Could not load: '+e.message);
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;$('status').textContent='Reading '+f.name+'…';
+load('/api/intake',{method:'POST',headers:{...head,'X-Filename':encodeURIComponent(f.name)},body:f});e.target.value=''};
+$('cv').onpointerdown=e=>{down=last=e.clientX};
+$('cv').onpointermove=e=>{if(down==null)return;yaw+=(e.clientX-last)*.01;last=e.clientX;draw()};
+$('cv').onpointerup=e=>{if(Math.abs(e.clientX-down)<5){g.lineWidth=8;const h=[...hit].reverse().find(h=>h.line?g.isPointInStroke(h.path,e.offsetX,e.offsetY):g.isPointInPath(h.path,e.offsetX,e.offsetY));
+pick=h&&h.p;kind=null;if(pick)$('info').textContent=`${pick.name}\nType: ${pick.type} (from ${pick.basis})\nSize: ${pick.size.join(' × ')} mm\nMaterial: ${pick.material}\nProperties: ${JSON.stringify(pick.properties)}`;draw()}down=null};
+addEventListener('resize',draw);load('/api/sample',{headers:head});
+</script>

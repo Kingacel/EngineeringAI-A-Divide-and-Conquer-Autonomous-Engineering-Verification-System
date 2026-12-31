@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .agent.agent import EngineeringAgent
 from .agent.tools import Session
-from .examples import demo_model
+from .building import building_model
 
 
 def main(argv=None):
@@ -25,7 +25,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.cmd == "demo":
         from .core.model import model_to_dict
-        Path(args.path).write_text(json.dumps(model_to_dict(demo_model()), indent=1)); print("wrote", args.path); return 0
+        Path(args.path).write_text(json.dumps(model_to_dict(building_model()), indent=1)); print("wrote", args.path); return 0
     if args.cmd == "api":
         from .api import server
         sys.argv = ["api", "--port", str(args.port)]; server.main(); return 0

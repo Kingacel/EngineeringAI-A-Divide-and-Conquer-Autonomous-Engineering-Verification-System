@@ -30,11 +30,13 @@ import tempfile
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote
 
 from ..analysis.report import build_report, result_to_dict
 from ..core import states as S
 from ..core.model import import_model
 from ..corrections.revisions import ProjectStore
+from ..intake import intake, sample
 from ..spatial.matrix import segment_model
 
 MAX_BODY = 5 * 1024 * 1024
@@ -165,9 +167,17 @@ def make_handler(svc, tokens):
                     if not hit:
                         return self._send(401, {"error": "authentication required"})
                     user, role = hit
+                url = self.path.split("?")[0]
+                if method == "GET" and url == "/api/sample":
+                    return self._send(200, sample())
                 n = int(self.headers.get("Content-Length") or 0)
                 if n > MAX_BODY:
                     return self._send(413, {"error": "body too large"})
+                if method == "POST" and url == "/api/intake":   # custom header blocks cross-site posts
+                    name = self.headers.get("X-Filename")
+                    if not name:
+                        return self._send(400, {"error": "X-Filename header required"})
+                    return self._send(200, intake(unquote(name), self.rfile.read(n)))
                 body = json.loads(self.rfile.read(n) or b"{}") if n else {}
                 self._send(200, route(svc, method, self.path.split("?")[0], body, user, role))
             except ApiError as e:
@@ -177,7 +187,12 @@ def make_handler(svc, tokens):
             except Exception as e:                                   # never leak a stack trace
                 self._send(500, {"error": "internal error", "type": type(e).__name__})
 
-        def do_GET(self): self._handle("GET")
+        def do_GET(self):
+            if self.path.split("?")[0] != "/":
+                return self._handle("GET")
+            data = (Path(__file__).parent.parent / "intake.html").read_bytes()
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
         def do_POST(self): self._handle("POST")
         def log_message(self, *a): pass
     return H

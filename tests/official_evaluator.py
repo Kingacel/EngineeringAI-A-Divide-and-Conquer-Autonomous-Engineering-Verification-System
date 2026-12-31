@@ -18,7 +18,10 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "shims")); sys.path.insert(0, str(HERE))
+import importlib.util
+HAVE_REAL_WEBSOCKETS = importlib.util.find_spec("websockets") is not None      # decided BEFORE the shim directory is on the path
+sys.path.append(str(HERE / "shims"))      # APPENDED: provides `_wscodec` always, and a `websockets` stand-in ONLY when the real package is not installed
+sys.path.insert(0, str(HERE))
 
 import _wscodec
 from official_kit import protocol
@@ -157,7 +160,8 @@ def start_mcp_stub(port):
 
 
 def spawn_harness(port, env_extra, cwd):
-    env = {**os.environ, "PORT": str(port), "PYTHONPATH": f"{HERE / 'shims'}:{cwd}", "PYTHONUNBUFFERED": "1", **env_extra}
+    pythonpath = str(cwd) if HAVE_REAL_WEBSOCKETS else f"{HERE / 'shims'}:{cwd}"      # the shim must never shadow a real `websockets`
+    env = {**os.environ, "PORT": str(port), "PYTHONPATH": pythonpath, "PYTHONUNBUFFERED": "1", **env_extra}
     for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
         env.pop(k, None)
     proc = subprocess.Popen([sys.executable, str(Path(cwd) / "serve.py")], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

@@ -1,0 +1,15 @@
+# Python bytecode and caches (excluded from the kit's build staging; never commit .pyc)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local secrets and evaluation settings - keep outside the entry repository
+.env
+*.env
+
+# Local evaluation runs (the committed artifacts/ folder must NOT be ignored)
+runs/
+
+# OS metadata
+.DS_Store
+._*

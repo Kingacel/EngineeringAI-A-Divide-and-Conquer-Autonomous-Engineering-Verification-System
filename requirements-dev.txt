@@ -1,0 +1,3 @@
+# Test-only dependencies (CI and local). NOT installed in the competition container.
+PyYAML==6.0.3
+Pillow>=11,<14
