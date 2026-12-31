@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import re
 import tempfile
@@ -36,7 +37,10 @@ from ..analysis.report import build_report, result_to_dict
 from ..core import states as S
 from ..core.model import import_model
 from ..corrections.revisions import ProjectStore
-from ..intake import intake, sample
+from ..intake import intake, latest, sample
+from ..logs import log, recent
+
+ROOT = Path(__file__).resolve().parents[2]
 from ..spatial.matrix import segment_model
 
 MAX_BODY = 5 * 1024 * 1024
@@ -168,6 +172,8 @@ def make_handler(svc, tokens):
                         return self._send(401, {"error": "authentication required"})
                     user, role = hit
                 url = self.path.split("?")[0]
+                if method == "GET" and url == "/api/log":
+                    return self._send(200, list(recent))
                 if method == "GET" and url == "/api/sample":
                     return self._send(200, sample())
                 n = int(self.headers.get("Content-Length") or 0)
@@ -181,18 +187,44 @@ def make_handler(svc, tokens):
                 body = json.loads(self.rfile.read(n) or b"{}") if n else {}
                 self._send(200, route(svc, method, self.path.split("?")[0], body, user, role))
             except ApiError as e:
+                log.warning("%s %s: %s", method, self.path, e.msg)
                 self._send(e.code, {"error": e.msg})
             except (KeyError, ValueError, TypeError, json.JSONDecodeError) as e:
+                log.exception("Bad request %s %s", method, self.path)
                 self._send(400, {"error": f"{type(e).__name__}: {e}"})
             except Exception as e:                                   # never leak a stack trace
+                log.exception("Failed %s %s", method, self.path)
                 self._send(500, {"error": "internal error", "type": type(e).__name__})
 
-        def do_GET(self):
-            if self.path.split("?")[0] != "/":
-                return self._handle("GET")
-            data = (Path(__file__).parent.parent / "intake.html").read_bytes()
-            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+        def _page(self, data, kind="text/html; charset=utf-8"):
+            self.send_response(200); self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+
+        def do_GET(self):
+            url = self.path.split("?")[0]
+            try:
+                if url == "/":
+                    return self._page((ROOT / "engineering_agent" / "intake.html").read_bytes())
+                if url == "/viewer" and not tokens:
+                    return self._page(latest.get("viewer") or b"Upload a model with stated units first.")
+                top = url.strip("/").split("/")[0]
+                if top in ("site", "docs") or url == "/buildings.png":
+                    f = (ROOT / url.lstrip("/")).resolve()
+                    if f.is_dir():
+                        f = f / "index.html"
+                    allowed = f == ROOT / "buildings.png" or any(f.is_relative_to(ROOT / d) for d in ("site", "docs"))
+                    if allowed and f.is_file():
+                        return self._page(f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+                    log.warning("Missing page %s", url)
+                    return self._send(404, {"error": "not found"})
+                self._handle("GET")
+            except Exception:
+                log.exception("Failed GET %s", url)
+                try:
+                    self._send(500, {"error": "internal error"})
+                except OSError:
+                    pass                                             # browser already disconnected
+
         def do_POST(self): self._handle("POST")
         def log_message(self, *a): pass
     return H

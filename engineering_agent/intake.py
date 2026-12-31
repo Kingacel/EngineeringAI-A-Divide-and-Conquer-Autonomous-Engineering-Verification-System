@@ -8,6 +8,10 @@ from pathlib import Path
 from .core.geometry import PipeShape
 from .core.model import CadModel, CadObject, import_model, model_to_dict
 from .data.reference import KEYWORD_TO_TYPE
+from .logs import log
+from .viewer import export_viewer
+
+latest = {}   # cell viewer page of the last analysed model
 
 
 def identify(o):
@@ -39,16 +43,24 @@ def intake(filename, raw: bytes):
             assumed = "m" if max(model.bounds().size) < 500 else "mm"
             model, _, message = import_model(path, assumed)
     if model is None or not model.objects:
+        log.warning("Could not read %s: %s", filename, message)
         return {"ok": False, "state": state, "message": message}
     parts = []
     for o in model.objects:
-        kind, basis = identify(o)
-        b = o.aabb()
+        try:
+            kind, basis = identify(o)
+            b = o.aabb()
+        except Exception:
+            log.exception("Skipped part %s", o.id)
+            continue
         parts.append({"id": o.id, "name": Path(filename).stem if o.name == "upload" else o.name,
                       "type": kind, "basis": basis, "material": o.material or "not in file",
                       "lo": list(b.lo), "hi": list(b.hi), "size": [round(v) for v in b.size],
                       "line": [list(p) for p in o.shape.points] if isinstance(o.shape, PipeShape) else None,
                       "properties": o.properties})
+    if not parts:
+        return {"ok": False, "state": "IMPORT_FAILED", "message": "No readable parts."}
+    latest.clear()
     result = {"ok": True, "name": Path(filename).stem, "message": message, "warnings": model.warnings,
               "rejected": model.invalid_objects, "size": [round(v) for v in model.bounds().size],
               "units": f"{assumed} (assumed, please verify)" if assumed else model.units,
@@ -56,11 +68,18 @@ def intake(filename, raw: bytes):
     if assumed:
         result["status"] = "Engineering checks not run: the file does not state its units."
     else:
-        from .analysis.engine import Engine
-        for o, p in zip(model.objects, parts):
-            o.obj_type = p["type"]
-        r = Engine().analyse(model)
-        result["status"] = f"Engineering checks: {r.final_status}"
+        try:
+            from .analysis.engine import Engine
+            kinds = {p["id"]: p["type"] for p in parts}
+            for o in model.objects:
+                o.obj_type = kinds.get(o.id, o.obj_type)
+            r = Engine().analyse(model)
+            result["status"] = f"Engineering checks: {r.final_status}"
+            with tempfile.TemporaryDirectory() as d:
+                latest["viewer"] = export_viewer(r, Path(d) / "v.html").read_bytes()
+        except Exception:
+            log.exception("Engineering checks or cell viewer failed for %s", filename)
+            result["status"] = "Engineering checks hit an error (see log). The model is still shown."
     return result
 
 
