@@ -1,0 +1,7 @@
+{
+  "name": "engineeringai",
+  "compatibility_date": "2026-12-01",
+  "previews": {},
+  "build": { "command": "python3 scripts/build_pages.py" },
+  "assets": { "directory": "./_site" }
+}
