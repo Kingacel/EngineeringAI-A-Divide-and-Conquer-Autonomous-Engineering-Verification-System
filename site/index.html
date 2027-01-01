@@ -1,75 +1,22 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Open-source experiments in visual engineering to editable CAD, with deterministic execution and explicit review gates.">
-<title>Overview | Visual Engineering CAD Agent</title>
-<script>(()=>{const param=new URLSearchParams(window.location.search).get("scoutTheme");const theme=param||(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",theme);})();</script>
-<style>
-:root {
-  color-scheme: light;
-  --cp-bg: #f7f4ef;
-  --cp-bg-elevated: #fcfbf8;
-  --cp-surface: #ffffff;
-  --cp-surface-soft: #f5f5f5;
-  --cp-border: #dedede;
-  --cp-border-strong: #919191;
-  --cp-text: #242424;
-  --cp-text-muted: #5c5c5c;
-  --cp-text-soft: #6f6f6f;
-  --cp-accent: #b11f4b;
-  --cp-accent-hover: #9a1a41;
-  --cp-accent-soft: rgba(177, 31, 75, 0.08);
-  --cp-accent-fg: #ffffff;
-  --cp-success: #16a34a;
-  --cp-danger: #dc2626;
-  --cp-warning: #f59e0b;
-  --cp-link: #0078d4;
-  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
-  --cp-overlay: rgba(255, 255, 255, 0.8);
-  --cp-panel: rgba(255, 255, 255, 0.86);
-  --cp-panel-strong: rgba(255, 255, 255, 0.96);
-  --cp-sheen: rgba(255, 255, 255, 0.55);
-  --cp-highlight: rgba(177, 31, 75, 0.12);
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --cp-bg: #3d3b3a;
-  --cp-bg-elevated: #343231;
-  --cp-surface: #292929;
-  --cp-surface-soft: #2e2e2e;
-  --cp-border: #474747;
-  --cp-border-strong: #5f5f5f;
-  --cp-text: #dedede;
-  --cp-text-muted: #919191;
-  --cp-text-soft: #b0b0b0;
-  --cp-accent: #fd8ea1;
-  --cp-accent-hover: #fb7b91;
-  --cp-accent-soft: rgba(253, 142, 161, 0.14);
-  --cp-accent-fg: #1a1a1a;
-  --cp-success: #4ade80;
-  --cp-danger: #f87171;
-  --cp-warning: #fbbf24;
-  --cp-link: #4da6ff;
-  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
-  --cp-overlay: rgba(41, 41, 41, 0.88);
-  --cp-panel: rgba(41, 41, 41, 0.72);
-  --cp-panel-strong: rgba(41, 41, 41, 0.96);
-  --cp-sheen: rgba(255, 255, 255, 0.04);
-  --cp-highlight: rgba(253, 142, 161, 0.12);
-}
-*{box-sizing:border-box}body{margin:0;background:var(--cp-surface);color:var(--cp-text);font-family:"Segoe UI",Aptos,Calibri,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.65;letter-spacing:0}
-a{color:var(--cp-link);text-underline-offset:4px}a:hover{color:var(--cp-accent)}a:focus-visible,select:focus-visible{outline:3px solid var(--cp-accent);outline-offset:4px}
-.skip{position:absolute;left:12px;top:-80px;background:var(--cp-surface);padding:12px;z-index:2}.skip:focus{top:12px}
-header{border-bottom:1px solid var(--cp-border);background:var(--cp-bg-elevated)}.top{max-width:1180px;margin:auto;padding:20px 28px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}.brand{font-weight:700;color:var(--cp-text);text-decoration:none;font-size:18px}nav{display:flex;flex-wrap:wrap;gap:20px;align-items:center}nav a{text-decoration:none;color:var(--cp-text-muted);font-size:14px}nav a[aria-current]{color:var(--cp-accent);border-bottom:2px solid var(--cp-accent)}select{font:inherit;font-size:13px;padding:6px;background:var(--cp-surface);color:var(--cp-text);border:1px solid var(--cp-border)}
-main{max-width:1180px;margin:auto;padding:42px 28px 70px}.eyebrow{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--cp-accent)}h1{font-size:40px;line-height:1.15;margin:12px 0 18px;max-width:950px;overflow-wrap:anywhere}h2{font-size:25px;line-height:1.25;margin:0 0 16px}h3{font-size:18px;margin:0 0 8px}p{margin:0 0 16px;max-width:78ch}.lead{font-size:19px;color:var(--cp-text-muted);max-width:75ch}.intro{padding-bottom:28px}.band{padding:36px 0;border-top:1px solid var(--cp-border)}.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}.notice{padding:16px 20px;border-left:4px solid var(--cp-accent);background:var(--cp-accent-soft);margin:24px 0;font-size:15px}
-figure{margin:0}figure img{display:block;width:100%;height:300px;object-fit:contain;background:var(--cp-surface-soft);border:1px solid var(--cp-border)}figcaption{color:var(--cp-text-muted);font-size:14px;margin-top:12px}.figure-title{display:block;font-size:16px;font-weight:600;color:var(--cp-text)}.table-scroll{overflow-x:auto;margin:20px 0;border-top:2px solid var(--cp-accent)}table{border-collapse:collapse;width:100%;font-size:14px;min-width:620px}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--cp-border);vertical-align:top}th{background:var(--cp-surface-soft);font-weight:600}td.num{font-variant-numeric:tabular-nums;text-align:right}.muted{color:var(--cp-text-muted);font-size:14px}code,pre{font-family:Consolas,"Courier New",Courier,monospace}pre{background:var(--cp-surface-soft);padding:20px;overflow:auto;border:1px solid var(--cp-border);font-size:13px}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:24px 0}.step{padding:18px;border:1px solid var(--cp-border);background:var(--cp-bg-elevated);min-height:145px}.step span{display:block;font-size:12px;color:var(--cp-accent);font-weight:700}.step p{font-size:14px;color:var(--cp-text-muted);margin:6px 0 0}.bars{max-width:800px}.bar-row{display:grid;grid-template-columns:180px 1fr 65px;gap:16px;align-items:center;margin:16px 0;font-size:14px}.track{height:16px;background:var(--cp-surface-soft)}.fill{height:16px;background:var(--cp-accent)}ul{padding-left:22px;max-width:78ch}li{margin:8px 0}footer{border-top:1px solid var(--cp-border);background:var(--cp-bg-elevated);padding:24px 28px;font-size:13px;color:var(--cp-text-muted)}footer div{max-width:1124px;margin:auto;display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}
-.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.two>*{min-width:0}.table-scroll{max-width:100%;min-width:0}.comparison img{height:400px}.intro.home{padding-bottom:12px}.home+.band{padding-top:24px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.three>*{min-width:0}
-@media(max-width:700px){.three{grid-template-columns:1fr;gap:28px}}
-@media(max-width:700px){.top{padding:18px}.brand{font-size:16px}nav{gap:14px}main{padding:30px 18px 50px}h1{font-size:30px}.lead{font-size:17px}.two{grid-template-columns:1fr;gap:28px}.flow{grid-template-columns:1fr 1fr}figure img{height:240px}.bar-row{grid-template-columns:110px 1fr 48px;gap:8px}.band{padding:28px 0}}
-@media(prefers-reduced-motion:no-preference){main{animation:appear .3s ease-out}@keyframes appear{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}}
-@media(max-width:700px){.comparison img{height:280px}}
-.architecture-map{margin:24px 0}.architecture-route{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr) 30px minmax(0,1fr);align-items:stretch;gap:8px}.architecture-node{border:1px solid var(--cp-border-strong);border-radius:4px;padding:18px;background:var(--cp-bg-elevated);min-width:0}.architecture-node h3{font-size:18px}.architecture-node p{font-size:14px;margin:8px 0 0}.architecture-node .place{display:block;font-size:12px;font-weight:700;color:var(--cp-accent);margin-bottom:8px}.route-arrow{display:flex;align-items:center;justify-content:center;color:var(--cp-text-muted)}.route-arrow svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}.route-down{height:44px;width:100%;display:flex;align-items:center;justify-content:center}.route-down svg{fill:none;stroke:var(--cp-text-muted);stroke-width:2}.route-down .desktop-return{width:100%;height:44px}.route-down .mobile-return{display:none;width:24px;height:24px}.feedback-route{border-left:3px solid var(--cp-accent);background:var(--cp-accent-soft);padding:14px 18px;margin:16px 0}.feedback-route p{margin:0;font-size:14px}.outputs-route{border-top:2px solid var(--cp-success);padding-top:18px;margin-top:24px}.architecture-roles{display:grid;grid-template-columns:180px minmax(0,1fr);gap:0 24px;margin:0}.architecture-roles dt,.architecture-roles dd{border-top:1px solid var(--cp-border);padding:16px 0;margin:0}.architecture-roles dt{font-weight:600}.architecture-roles dd p{margin:0}.code-link{font-size:13px;display:block;margin-top:8px}
-@media(max-width:700px){.architecture-route{grid-template-columns:1fr;gap:0}.route-arrow{height:36px}.route-arrow svg{transform:rotate(90deg)}.route-down{height:36px}.route-down .desktop-return{display:none}.route-down .mobile-return{display:block}.architecture-roles{grid-template-columns:1fr}.architecture-roles dd{border:0;padding-top:0}.architecture-node{padding:16px}}
-.architecture-map{position:relative;padding-right:44px}.feedback-arrows{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;overflow:visible}.feedback-arrows path{fill:none;stroke:var(--cp-accent);stroke-width:1.5;vector-effect:non-scaling-stroke}.feedback-arrows .execution-return{stroke-dasharray:5 4}
-@media(max-width:700px){.architecture-map{padding-right:32px}}
-</style></head><body>
-             <section class="band two"><div><h2>Two CAD backends</h2><p>QCAD provides 2D blocks, layers, polylines and hatches. FreeCAD provides sketches and constraints, with a potential future 3D extension. Both remain in development.</p></div><div><h2>Use and adaptation</h2><p>Code and documentation are MIT-licensed. The same pipeline could be adapted to rough sketches by changing interpretation instructions and testing the required geometry.</p><p><a href="experiments.html">Measurements and test scope</a></p></div></section></main><footer><div><span>MIT project code and documentation. Third-party software retains its own licenses.</span><a href="https://github.com/faustinopalma/visual-engineering-cad-agent/blob/main/EVOLVING_CAD_AGENT_PLAN.md">Evolving project plan</a><span>Experiment snapshot: October 2026</span></div></footer>
-<script>const theme=document.getElementById("theme");theme.value=document.documentElement.getAttribute("data-theme");theme.addEventListener("change",()=>{document.documentElement.setAttribute("data-theme",theme.value);const url=new URL(location.href);url.searchParams.set("scoutTheme",theme.value);history.replaceState(null,"",url);});</script></body></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Engineering checks</title>
+<style>:root{color-scheme:light dark;--bg:#fff;--fg:#172238;--line:#d5dbe8;--red:#c5221f}
+@media(prefers-color-scheme:dark){:root{--bg:#141414;--fg:#e8ebf2;--line:#343a48;--red:#f28b82}}
+body{max-width:720px;margin:auto;padding:14px;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+section{border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0}img{max-width:100%;border-radius:8px}
+label{display:block;margin:8px 0}input{float:right;width:6em}output{display:block;font-size:1.3em;font-weight:600;margin-top:12px}.bad{color:var(--red)}</style>
+<h1>Engineering checks</h1><p>Four rule-based example calculations, no AI. Preliminary only, not for construction.</p>
+<p><a href="architecture.html">Architecture</a> · <a href="experiments.html">Experiments</a></p>
+<section data-unit="kNm" data-f="v[0]*v[1]**2/8" data-limit="v[2]"><h2>Structural: roof beam</h2><img src="assets/structural.png" alt="structural model"><label>Load w (kN/m)<input type="number" min="0" step="any" value="12"></label><label>Span L (m)<input type="number" min="0" step="any" value="7.5"></label><label>Capacity (kNm)<input type="number" min="0" step="any" value="90"></label><output></output><p>Simply supported beam, M = wL²/8.</p><details><summary>More views</summary><img loading="lazy" src="assets/structural-1.png" alt="structural view 1"><img loading="lazy" src="assets/structural-2.png" alt="structural view 2"><img loading="lazy" src="assets/structural-3.png" alt="structural view 3"><img loading="lazy" src="assets/structural-4.png" alt="structural view 4"><img loading="lazy" src="assets/structural-5.png" alt="structural view 5"></details></section>
+<section data-unit="m" data-f="68-2*Math.min(5.5,v[0])" data-limit="null"><h2>Civil: utility route</h2><img src="assets/civil.png" alt="civil model"><label>Route moved inward (m, 0 to 5.5)<input type="number" min="0" step="any" value="5.5"></label><output></output><p>Fitted to the example site only. Buffer clearance is not checked.</p><details><summary>More views</summary><img loading="lazy" src="assets/civil-1.png" alt="civil view 1"></details></section>
+<section data-unit="A" data-f="v[0]+v[1]+v[2]" data-limit="v[3]"><h2>Electrical: switchboard</h2><img src="assets/electrical.png" alt="electrical model"><label>Load group 1 (A)<input type="number" min="0" step="any" value="180"></label><label>Load group 2 (A)<input type="number" min="0" step="any" value="150"></label><label>Load group 3 (A)<input type="number" min="0" step="any" value="0"></label><label>Board rating (A)<input type="number" min="0" step="any" value="800"></label><output></output><p>Balanced loads with the same power factor.</p><details><summary>More views</summary><img loading="lazy" src="assets/electrical-1.png" alt="electrical view 1"><img loading="lazy" src="assets/electrical-2.png" alt="electrical view 2"><img loading="lazy" src="assets/electrical-3.png" alt="electrical view 3"></details></section>
+<section data-unit="L/s" data-f="v[0]/(4.18*v[1])" data-limit="v[2]"><h2>Mechanical: cooling loop</h2><img src="assets/mechanical.png" alt="mechanical model"><label>Heat load (kW)<input type="number" min="0" step="any" value="600"></label><label>Water temperature rise (°C)<input type="number" min="0" step="any" value="12"></label><label>Flow limit (L/s)<input type="number" min="0" step="any" value="12"></label><output></output><p>Flow = heat / (4.18 × temperature rise).</p><details><summary>More views</summary><img loading="lazy" src="assets/mechanical-1.png" alt="mechanical view 1"><img loading="lazy" src="assets/mechanical-2.png" alt="mechanical view 2"></details></section>
+<p><small>Illustrations: ple-bench.com and its figure. All rights remain with their owners.</small></p>
+<script>
+for(const s of document.querySelectorAll('section')){const run=()=>{const o=s.querySelector('output');try{
+const v=[...s.querySelectorAll('input')].map(i=>i.value===''?NaN:+i.value);
+const calc=e=>Function('v','return '+e)(v),r=calc(s.dataset.f),max=calc(s.dataset.limit);
+if(v.some(x=>!(x>=0))||!Number.isFinite(r)||Number.isNaN(max))throw Error('enter a valid number in every box');
+const over=max!==null&&r>max;o.className=over?'bad':'';
+o.textContent=r.toFixed(1)+' '+s.dataset.unit+(max===null?'':over?' · over the limit':' · within the limit')}
+catch(e){console.error(e);o.className='bad';o.textContent='Error: '+e.message}};s.addEventListener('input',run);run()}
+</script></html>
